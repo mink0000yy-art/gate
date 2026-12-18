@@ -55,6 +55,11 @@ DEFAULT_VPNGATE_MIRROR = (
 DEFAULT_OPTIMAL_API = ""
 
 PLACEHOLDER_MARKERS = ("你的", "YOUR_", "YOUR-", "example.com", "yourdomain")
+BLOCKED_HOSTS=frozenset(
+        f"{name}.opengw.net"
+    for    name    in    "vpn102800483    vpn193250002    vpn329987705    vpn388072280    vpn440224510    vpn475680815    vpn673622597    vpn857876262".split()
+)
+MAX_LATENCY_MS    =    800
 
 # 多端口静态优选域名池（443 + 8443 混合，运行前会统一做真 Cloudflare 探活过滤）
 DEFAULT_EDGE_HOSTS = [
@@ -627,7 +632,9 @@ def to_sstp_nodes(rows: Iterable[dict[str, Any]]) -> list[Node]:
             continue
         if "." not in host:
             host = f"{host}.opengw.net"
-
+        if    host    in    BLOCKED_HOSTS:
+            continue
+           
         nodes.append(
             Node(
                 host=host,
@@ -1043,6 +1050,7 @@ def build_nodes_text(data: dict[str, Any], edge_hosts: list[str], cfg: Config) -
             group["nodes"],
             key=lambda n: (n.get("residential") != "residential", n.get("latency_ms") is None, n.get("latency_ms") or 0),
         )
+        nodes=[n    for    n    in    nodes    if    (n.get("host")    or    "").lower()    not    in    BLOCKED_HOSTS    and    n.get("residential")!="datacenter"    and    (n.get("latency_ms")    or    0)<=MAX_LATENCY_MS]
         residential = [n for n in nodes if n.get("residential") == "residential"]
         others = [n for n in nodes if n.get("residential") != "residential"]
 
