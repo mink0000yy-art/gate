@@ -634,7 +634,7 @@ def to_sstp_nodes(rows: Iterable[dict[str, Any]]) -> list[Node]:
             host = f"{host}.opengw.net"
         if    host    in    BLOCKED_HOSTS:
             continue
-    
+
         nodes.append(
             Node(
                 host=host,
